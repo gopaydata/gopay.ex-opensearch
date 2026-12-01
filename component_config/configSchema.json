@@ -103,10 +103,174 @@
       "default": "http",
       "propertyOrder": 4
     },
-        "ssh_options": {
-          "type": "object",
-          "format": "ssh-editor",
-          "propertyOrder": 5
+    "ssh_options": {
+      "type": "object",
+      "format": "ssh-editor",
+      "propertyOrder": 5
+    },
+    "index_name": {
+      "title": "Index Name",
+      "description": "OpenSearch index to extract system logs from (e.g. app-events2g-prod).",
+      "type": "string",
+      "propertyOrder": 10
+    },
+    "date": {
+      "title": "Start Date",
+      "description": "Start of the extraction in Prague time (format YYYY-MM-DDTHH:MM:SS). Used only when the input table last_item.csv is missing or empty; otherwise the extraction continues from last_item.csv.",
+      "type": "string",
+      "default": "2025-01-01T00:00:00",
+      "propertyOrder": 20
+    },
+    "hours": {
+      "title": "Extraction Window (hours)",
+      "description": "How many hours after the last processed log (or Start Date) are downloaded in one run. Default: 1",
+      "type": "integer",
+      "default": 1,
+      "minimum": 1,
+      "propertyOrder": 30
+    },
+    "batch_size": {
+      "title": "Batch Size",
+      "description": "Number of logs per request (page). Default: 500",
+      "type": "integer",
+      "default": 500,
+      "minimum": 1,
+      "propertyOrder": 40
+    },
+    "debug": {
+      "title": "Debug Mode",
+      "description": "Collect memory usage measurements during the extraction.",
+      "type": "boolean",
+      "format": "checkbox",
+      "default": false,
+      "propertyOrder": 50
+    },
+    "daily_counts": {
+      "title": "Daily Document Counts",
+      "description": "Optionally create a second table with the number of system logs per calendar day. The counts use the same filters as the extraction (excluded log types such as DAILY_PAYMENTS_LIMIT_PASSED are not counted), so they are directly comparable with os_output.",
+      "type": "object",
+      "propertyOrder": 60,
+      "properties": {
+        "enabled": {
+          "title": "Create Daily Count Table",
+          "description": "Create an additional output table with document counts grouped by day.",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": false,
+          "propertyOrder": 10
+        },
+        "days": {
+          "title": "Number of Days",
+          "description": "Number of completed calendar days to recalculate. Default: 30",
+          "type": "integer",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 365,
+          "propertyOrder": 20
+        },
+        "storage_table": {
+          "title": "Daily Count Output Table",
+          "description": "Name of the output file/table with daily counts. Default: system-log-os-daily-count",
+          "type": "string",
+          "default": "system-log-os-daily-count",
+          "minLength": 1,
+          "propertyOrder": 30
+        },
+        "time_zone": {
+          "title": "Time Zone",
+          "description": "Time zone defining calendar days. Default: Europe/Prague",
+          "type": "string",
+          "default": "Europe/Prague",
+          "propertyOrder": 40
+        },
+        "include_current_day": {
+          "title": "Include Current Day",
+          "description": "Include today's (incomplete) day in the counts. Default: false",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": false,
+          "propertyOrder": 50
+        },
+        "fail_on_incomplete_result": {
+          "title": "Fail on Incomplete Result",
+          "description": "Fail the job when the count query times out or a shard fails, so that partial counts are never stored. Default: true",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": true,
+          "propertyOrder": 60
         }
+      }
+    },
+    "parallel": {
+      "title": "Parallel Extraction (optional)",
+      "description": "Split the extraction window into time windows and download them in parallel. Useful for long windows (e.g. hours = 24). With <b>Worker Processes = 1</b> the component works exactly as before. The output tables are the same.",
+      "type": "object",
+      "propertyOrder": 70,
+      "options": {
+        "collapsed": true
+      },
+      "properties": {
+        "workers": {
+          "title": "Worker Processes",
+          "description": "Number of parallel downloads. 1 = parallel extraction disabled (default, original behaviour). Recommended 2–4 in Keboola.",
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 16,
+          "propertyOrder": 10
+        },
+        "window_minutes": {
+          "title": "Time Window per Task (minutes)",
+          "description": "The extraction window is split into windows of this length (aligned to whole hours/quarter-hours). Smaller windows balance the load better; 15 is a good choice. Default: 60",
+          "type": "integer",
+          "default": 60,
+          "minimum": 1,
+          "propertyOrder": 20
+        },
+        "backend": {
+          "title": "Parallel Backend",
+          "description": "<b>auto</b> (default) = threads in Keboola, processes when running locally. <b>thread</b> = all downloads share one Python process – low memory. <b>process</b> = separate processes – each needs ~100+ MB of memory (pandas).",
+          "type": "string",
+          "enum": [
+            "auto",
+            "thread",
+            "process"
+          ],
+          "default": "auto",
+          "options": {
+            "enum_titles": [
+              "Auto (recommended)",
+              "Threads",
+              "Processes"
+            ]
+          },
+          "propertyOrder": 30
+        },
+        "verify_counts": {
+          "title": "Verify Document Counts",
+          "description": "After each window, compare the number of downloaded logs with the exact count in OpenSearch (same filters). Default: true",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": true,
+          "propertyOrder": 40
+        },
+        "fail_on_count_mismatch": {
+          "title": "Fail on Count Mismatch",
+          "description": "Fail the job if any window does not match the OpenSearch count, so incomplete data are not loaded and last_item.csv is not moved forward. Default: true",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": true,
+          "propertyOrder": 50
+        },
+        "timeout_seconds": {
+          "title": "Request Timeout (seconds)",
+          "description": "HTTP timeout for the parallel downloads. Default: 30",
+          "type": "integer",
+          "default": 30,
+          "minimum": 1,
+          "propertyOrder": 60
+        }
+      }
+    }
   }
 }
