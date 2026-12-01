@@ -205,7 +205,10 @@ def transform_hits(hits):
 
     # Data Cleaning (String types)
     for col in ['labels.relevant_domain_id', 'user.id']:
-        filtered_data[col] = filtered_data[col].fillna('').astype(str).str.replace(r'\.0$', '', regex=True)
+        values = filtered_data[col]
+        # object dtype first: filling '' into a float column is deprecated in pandas 3 (same result)
+        filtered_data[col] = (values.astype(object).where(values.notna(), '')
+                              .astype(str).str.replace(r'\.0$', '', regex=True))
 
     # --- OPRAVA PRO KEBOLA CSV IMPORT ---
     # Vyčištění textových sloupců od znaků, které rozbíjejí CSV strukturu
