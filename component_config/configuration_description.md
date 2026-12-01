@@ -18,7 +18,9 @@
 - `user`
 - `keys`
 
-### Extraction Parameters
+### Extraction Parameters (row configuration)
+
+The component is row-based: connection settings above are shared, the following parameters are set for each row (e.g. one row per index or per use case).
 
 - `index_name` — OpenSearch index to extract from.
 - `batch_size` — Number of logs per batch (default `500`).
@@ -28,7 +30,7 @@
 
 Logs with `event.action` = `DAILY_PAYMENTS_LIMIT_PASSED` are excluded from the extraction.
 
-### Daily Document Counts (`daily_counts`) *(optional)*
+### Daily Document Counts (`daily_counts`) *(optional, row)*
 
 Creates a second output table with the number of logs per calendar day. The counts use **the same filters as the extraction** (excluded log types are not counted). Disabled by default.
 
@@ -39,7 +41,7 @@ Creates a second output table with the number of logs per calendar day. The coun
 - `include_current_day` — default `false`;
 - `fail_on_incomplete_result` — fail the job on a timeout or failed shard (default `true`).
 
-### Parallel Extraction (`parallel`) *(optional)*
+### Parallel Extraction (`parallel`) *(optional, row)*
 
 Splits the extraction window into time windows and downloads them in parallel. **With `workers` = 1 (default) or without this section the component works exactly as before.**
 

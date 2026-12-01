@@ -100,6 +100,8 @@ The file is written with a manifest (incremental load, primary key `index_name`,
 
 ## ⚙️ Configuration Overview
 
+The component is row-based: connection settings (`db`, `authentication`, `scheme`, `ssh_options`) are configured once for the whole configuration, the extraction parameters below (including `daily_counts` and `parallel`) are configured for each row.
+
 ### Required Parameters
 - `index_name` — OpenSearch index name.
 - `batch_size` — Extraction batch size (default: 500).
