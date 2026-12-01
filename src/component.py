@@ -350,6 +350,7 @@ def extract_window_worker(label, client_cfg, index_name, rng, batch_size, verify
                            "must_not": copy.deepcopy(EXCLUDED_FILTERS)}},
         "size": batch_size,
         "sort": ["_doc"],
+        "track_total_hits": True,  # exact number of documents in the scroll snapshot (used by the count check)
     }
     doc_count = 0
     max_ts, max_ts_raw, max_id = None, None, None
@@ -359,9 +360,13 @@ def extract_window_worker(label, client_cfg, index_name, rng, batch_size, verify
         client = make_client(client_cfg)
         buf = io.StringIO()
         response = client.search(body=query, index=index_name, scroll="10m",
-                                 params={"filter_path": "_scroll_id,hits.hits._id,hits.hits._index,hits.hits._source"})
+                                 params={"filter_path": "_scroll_id,hits.total,hits.hits._id,hits.hits._index,"
+                                                        "hits.hits._source"})
         scroll_id = response.get("_scroll_id")
         hits = response.get("hits", {}).get("hits", [])
+        snapshot_total = response.get("hits", {}).get("total")
+        if isinstance(snapshot_total, dict):
+            snapshot_total = snapshot_total.get("value") if snapshot_total.get("relation", "eq") == "eq" else None
         while hits:
             data = transform_hits(hits)
             if data is not None:
@@ -383,7 +388,12 @@ def extract_window_worker(label, client_cfg, index_name, rng, batch_size, verify
             _put(q_out, ("data", buf.getvalue().encode("utf-8")), stop)
         expected = None
         if verify:
-            expected = int(client.count(index=index_name, body={"query": query["query"]})["count"])
+            # Count from the same snapshot as the scroll – logs that arrive during the run do not cause a false
+            # mismatch (they are picked up by the next run thanks to the 5-minute overlap).
+            if snapshot_total is not None:
+                expected = int(snapshot_total)
+            else:
+                expected = int(client.count(index=index_name, body={"query": query["query"]})["count"])
         _put(q_out, ("done", label, doc_count, expected, max_ts_raw, max_id), stop)
     except _Stopped:
         return
