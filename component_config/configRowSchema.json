@@ -100,7 +100,7 @@
     },
     "parallel": {
       "title": "Parallel Extraction (optional)",
-      "description": "Split the extraction window into time windows and download them in parallel. Useful for long windows (e.g. hours = 24). With <b>Worker Processes = 1</b> the component works exactly as before. The output tables are the same.",
+      "description": "Split the extraction window into time windows and download them in parallel. Useful for long windows (e.g. hours = 24). With Worker Processes = 1 the component works exactly as before. The output tables are the same.",
       "type": "object",
       "propertyOrder": 70,
       "options": {

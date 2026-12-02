@@ -1,5 +1,7 @@
 FROM python:3.11.7-slim
 ENV PYTHONIOENCODING utf-8
+# fewer malloc arenas = lower memory usage with parallel threads (pandas)
+ENV MALLOC_ARENA_MAX=2
 
 COPY /src /code/src/
 COPY /tests /code/tests/
